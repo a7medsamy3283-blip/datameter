@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B6E4F">
-<title>معاينة — عدّاد البيانات</title>
+<title>عدّاد البيانات</title>
 <style>
   :root { --green:#0B6E4F; --gray:#5A5A5A; --light:#8A8A8A; --line:#E6E6E6; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -18,78 +18,89 @@
     font-size: 13px; padding: 8px 12px; border-bottom: 1px solid #F0E0B0;
   }
   .phone {
-    max-width: 420px; margin: 14px auto 26px; background: #fff;
+    max-width: 420px; margin: 14px auto 18px; background: #fff;
     border-radius: 18px; box-shadow: 0 6px 22px rgba(0,0,0,.10);
     overflow: hidden;
   }
-  .screen { padding: 26px 18px 24px; text-align: center; }
+  .screen { padding: 24px 18px 22px; text-align: center; }
   .op { font-size: 13px; color: var(--light); margin-bottom: 2px; }
   .renew { font-size: 17px; color: var(--gray); }
-  .days { font-size: 32px; font-weight: 700; color: var(--green); margin: 2px 0 18px; }
+  .unknown { font-size: 26px; font-weight: 700; color: #9A9A9A; margin: 4px 0 16px; }
   .block + .block { border-top: 1px dashed #EFEFEF; padding-top: 16px; }
-  .divider { height: 1px; background: var(--line); margin: 18px 0 22px; }
+  .divider { height: 1px; background: var(--line); margin: 16px 0 20px; }
   .slabel { font-size: 14px; color: var(--gray); }
   .session { font-size: 34px; font-weight: 700; margin-top: 6px; }
+  .sub { font-size: 11.5px; color: #9A9A9A; margin-top: 8px; line-height: 1.6; }
+  .buttons { display: flex; gap: 10px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
   .btn {
-    display: inline-block; margin-top: 22px; background: var(--green); color: #fff;
-    border: 0; border-radius: 6px; padding: 11px 22px; font-size: 14px;
-    font-family: inherit; cursor: pointer;
+    background: var(--green); color: #fff; border: 0; border-radius: 6px;
+    padding: 11px 20px; font-size: 14px; font-family: inherit; cursor: pointer;
   }
+  .btn.ghost { background: #EFEFEF; color: #333; }
   .sessions { display: none; margin-top: 16px; text-align: right; }
   .sessions.open { display: block; }
-  .sessions h2 { font-size: 14px; margin: 0 0 8px; color: var(--gray); font-weight: 600; }
+  .sessions h2 { font-size: 13px; margin: 0 0 8px; color: var(--gray); font-weight: 600; }
   .row {
     display: flex; justify-content: space-between; align-items: center;
     border: 1px solid #EEE; border-radius: 8px; padding: 9px 11px; margin-bottom: 7px;
     font-size: 13px;
   }
   .row span:last-child { font-weight: 700; color: var(--green); }
-  .note { max-width: 420px; margin: 0 auto 30px; padding: 0 18px; font-size: 12px; color: #6B6B6B; text-align: center; line-height: 1.7; }
+  .note { max-width: 420px; margin: 0 auto 26px; padding: 0 18px; font-size: 12px; color: #6B6B6B; text-align: center; line-height: 1.75; }
 </style>
 </head>
 <body>
 
-<div class="banner">معاينة — الأرقام والمواعيد تجريبية</div>
+<div class="banner">معاينة — الشكل النهائي للتطبيق</div>
 
 <div class="phone">
   <div class="screen">
 
     <div class="block">
       <div class="op">أورنج</div>
-      <div class="renew">الباقة هتتجدد يوم 28 ديسمبر</div>
-      <div class="days">باقي 4 أيام</div>
+      <div class="renew">الباقة هتتجدد يوم</div>
+      <div class="unknown">مش معروف</div>
     </div>
 
     <div class="block">
       <div class="op">فودافون</div>
-      <div class="renew">الباقة هتتجدد يوم 3 يناير</div>
-      <div class="days">باقي 10 أيام</div>
+      <div class="renew">الباقة هتتجدد يوم</div>
+      <div class="unknown">مش معروف</div>
     </div>
 
     <div class="divider"></div>
 
     <div class="slabel">استهلاك الجلسة الحالية</div>
-    <div class="session">142.6 ميجا</div>
+    <div class="session">0.0 ميجا</div>
 
-    <button class="btn" id="toggle">آخر 5 جلسات</button>
+    <div class="buttons">
+      <button class="btn" id="toggle">آخر 5 جلسات</button>
+      <button class="btn ghost" id="retry">جرّب تاني</button>
+    </div>
 
     <div class="sessions" id="sessions">
       <h2>آخر 5 جلسات</h2>
       <div class="row"><span>24/12 21:15 ← 23:40</span><span>45.2 ميجا</span></div>
       <div class="row"><span>24/12 14:02 ← 18:11</span><span>78.4 ميجا</span></div>
       <div class="row"><span>23/12 19:30 ← 22:05</span><span>31.7 ميجا</span></div>
-      <div class="row"><span>23/12 09:12 ← 12:48</span><span>22.0 ميجا</span></div>
+      <div class="row"><span>23/12 12:10 ← 15:22</span><span>22.0 ميجا</span></div>
       <div class="row"><span>22/12 20:40 ← 23:59</span><span>16.9 ميجا</span></div>
     </div>
 
+    <div class="sub">تاريخ التجديد بيتجاب من الشريحة على التليفون (كود الشبكة)، مش من المتصفح.</div>
   </div>
 </div>
 
-<p class="note">دي معاينة للشكل بس. في التطبيق الأرقام دي بتيجي من التليفون: العدّاد من استهلاك الداتا الحقيقي، والمواعيد من رد الشبكة على كود USSD لكل شريحة.</p>
+<p class="note">الصفحة دي بتوريك شكل الشاشة بس. على التليفون، التطبيق بيسأل كل شريحة لوحده ويحط التاريخ وباقي الأيام مكان «مش معروف».</p>
 
 <script>
   document.getElementById('toggle').addEventListener('click', function () {
     document.getElementById('sessions').classList.toggle('open');
+  });
+  document.getElementById('retry').addEventListener('click', function () {
+    var btn = this;
+    btn.textContent = 'بيجيب…';
+    setTimeout(function () { btn.textContent = 'جرّب تاني'; }, 1200);
   });
 </script>
 </body>
