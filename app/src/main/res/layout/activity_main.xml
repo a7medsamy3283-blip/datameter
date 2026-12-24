@@ -27,7 +27,7 @@
         android:gravity="center"
         android:textSize="16sp"
         android:textColor="#5A5A5A"
-        android:text="@string/session_label" />
+        android:text="@string/day_label" />
 
     <TextView
         android:id="@+id/tvSession"
@@ -39,6 +39,15 @@
         android:textStyle="bold"
         android:textColor="#111111"
         android:text="0.0 ميجا" />
+
+    <TextView
+        android:id="@+id/tvReset"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="center"
+        android:textSize="12sp"
+        android:textColor="#7A7A7A" />
 
     <TextView
         android:id="@+id/tvTarget"

@@ -24,6 +24,7 @@ class MainActivity : Activity() {
     private lateinit var linesContainer: LinearLayout
     private lateinit var tvSession: TextView
     private lateinit var tvRaw: TextView
+    private lateinit var tvReset: TextView
     private lateinit var tvTarget: TextView
     private lateinit var tvCounter: TextView
     private lateinit var btnUsage: Button
@@ -45,6 +46,7 @@ class MainActivity : Activity() {
         linesContainer = findViewById(R.id.linesContainer)
         tvSession = findViewById(R.id.tvSession)
         tvRaw = findViewById(R.id.tvRaw)
+        tvReset = findViewById(R.id.tvReset)
         tvTarget = findViewById(R.id.tvTarget)
         tvCounter = findViewById(R.id.tvCounter)
         btnUsage = findViewById(R.id.btnUsage)
@@ -84,11 +86,24 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         handler.post(refresh)
+        handler.post(refreshDay)
     }
 
     override fun onPause() {
         super.onPause()
         handler.removeCallbacks(refresh)
+        handler.removeCallbacks(refreshDay)
+    }
+
+    /** استهلاك النهاردة: بنقراه من النظام في ثريد، وكل دقيقة طول ما الشاشة مفتوحة. */
+    private val refreshDay = object : Runnable {
+        override fun run() {
+            Thread {
+                DailyUsage.refresh(this@MainActivity)
+                runOnUiThread { render() }
+            }.start()
+            handler.postDelayed(this, 60_000L)
+        }
     }
 
     override fun onRequestPermissionsResult(
@@ -144,11 +159,12 @@ class MainActivity : Activity() {
         }
 
         val source = Traffic.source(this)
-        val bytes = Store.currentSessionBytes(this)
-        tvSession.text = if (bytes == null && source == Traffic.SRC_NONE) {
-            getString(R.string.session_na)
+        val dayBytes = DailyUsage.cached(this)
+        tvSession.text = DailyUsage.format(dayBytes)
+        tvReset.text = if (!Traffic.hasUsageAccess(this) && Traffic.source(this) == Traffic.SRC_NONE) {
+            getString(R.string.day_na)
         } else {
-            getString(R.string.mb, formatMb(bytes ?: 0L))
+            getString(R.string.day_reset, DailyUsage.timeLeft())
         }
         tvCounter.text = when (source) {
             Traffic.SRC_TRAFFIC_STATS -> getString(R.string.counter_traffic)

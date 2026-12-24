@@ -12,6 +12,9 @@
     <string name="days_today">بيتجدد النهاردة</string>
     <string name="days_past">الميعاد فات، محتاج تحديث</string>
     <string name="session_label">استهلاك الجلسة الحالية</string>
+    <string name="day_label">استهلاك النهاردة</string>
+    <string name="day_reset">من 00:00 لـ 00:00 — فاضل %1$s على التصفير</string>
+    <string name="day_na">محتاج إذن «استخدام البيانات» عشان يحسب استهلاك النهاردة</string>
     <string name="sessions_button">آخر 5 جلسات</string>
     <string name="retry_button">جرّب تاني</string>
     <string name="raw_label">رد الشبكة: %1$s</string>

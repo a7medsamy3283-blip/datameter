@@ -25,6 +25,8 @@ object Store {
     private const val K_LAST_ATTEMPT = "last_attempt"
     private const val K_LAST_RAW = "last_raw"
     private const val K_TARGET = "ask_target"
+    private const val K_TODAY_DATE = "today_date"
+    private const val K_TODAY_BYTES = "today_bytes"
     private const val K_LAST_ERROR = "last_error"
 
     private fun prefs(c: Context) =
@@ -147,6 +149,15 @@ object Store {
 
     fun setLastRaw(c: Context, text: String) {
         prefs(c).edit().putString(K_LAST_RAW, text.take(400)).apply()
+    }
+
+    /** استهلاك النهاردة (بايت) وتاريخ اليوم اللي اتحسب فيه. */
+    fun todayDate(c: Context): String = prefs(c).getString(K_TODAY_DATE, "") ?: ""
+
+    fun todayBytes(c: Context): Long = prefs(c).getLong(K_TODAY_BYTES, 0L)
+
+    fun setToday(c: Context, date: String, bytes: Long) {
+        prefs(c).edit().putString(K_TODAY_DATE, date).putLong(K_TODAY_BYTES, bytes).apply()
     }
 
     /** الشريحة اللي بنسألها دلوقتي (لل عرض على الشاشة). */
