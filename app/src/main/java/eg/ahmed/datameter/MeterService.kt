@@ -115,7 +115,7 @@ class MeterService : Service() {
 
     @Suppress("DEPRECATION")
     private fun mobileDataOn(): Boolean = try {
-        Settings.Global.getInt(contentResolver, Settings.Global.MOBILE_DATA) == 1
+        Settings.Global.getInt(contentResolver, "mobile_data") == 1
     } catch (e: Exception) {
         true
     }
