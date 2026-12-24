@@ -24,6 +24,7 @@ object Store {
     private const val K_LINES = "lines"
     private const val K_LAST_ATTEMPT = "last_attempt"
     private const val K_LAST_RAW = "last_raw"
+    private const val K_TARGET = "ask_target"
     private const val K_LAST_ERROR = "last_error"
 
     private fun prefs(c: Context) =
@@ -146,6 +147,13 @@ object Store {
 
     fun setLastRaw(c: Context, text: String) {
         prefs(c).edit().putString(K_LAST_RAW, text.take(400)).apply()
+    }
+
+    /** الشريحة اللي بنسألها دلوقتي (لل عرض على الشاشة). */
+    fun target(c: Context): String = prefs(c).getString(K_TARGET, "") ?: ""
+
+    fun setTarget(c: Context, text: String) {
+        prefs(c).edit().putString(K_TARGET, text).apply()
     }
 
     /** كود الخطأ اللي رجّعه النظام لو الطلب فشل. */

@@ -41,6 +41,15 @@
         android:text="0.0 ميجا" />
 
     <TextView
+        android:id="@+id/tvTarget"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="center"
+        android:textSize="12sp"
+        android:textColor="#9A9A9A" />
+
+    <TextView
         android:id="@+id/tvCounter"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

@@ -16,6 +16,7 @@
     <string name="retry_button">جرّب تاني</string>
     <string name="raw_label">رد الشبكة: %1$s</string>
     <string name="usage_button">إذن عدّاد البيانات</string>
+    <string name="target_label">بيسأل: %1$s</string>
     <string name="counter_traffic">العدّاد: TrafficStats</string>
     <string name="counter_netstats">العدّاد: NetworkStats</string>
     <string name="counter_none">العدّاد مش متاح على الجهاز ده</string>

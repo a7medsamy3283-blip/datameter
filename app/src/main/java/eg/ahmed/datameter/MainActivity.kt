@@ -24,6 +24,7 @@ class MainActivity : Activity() {
     private lateinit var linesContainer: LinearLayout
     private lateinit var tvSession: TextView
     private lateinit var tvRaw: TextView
+    private lateinit var tvTarget: TextView
     private lateinit var tvCounter: TextView
     private lateinit var btnUsage: Button
     private lateinit var tvError: TextView
@@ -44,6 +45,7 @@ class MainActivity : Activity() {
         linesContainer = findViewById(R.id.linesContainer)
         tvSession = findViewById(R.id.tvSession)
         tvRaw = findViewById(R.id.tvRaw)
+        tvTarget = findViewById(R.id.tvTarget)
         tvCounter = findViewById(R.id.tvCounter)
         btnUsage = findViewById(R.id.btnUsage)
         btnUsage.setOnClickListener {
@@ -155,6 +157,9 @@ class MainActivity : Activity() {
         }
         btnUsage.visibility =
             if (source == Traffic.SRC_NONE) android.view.View.VISIBLE else android.view.View.GONE
+
+        val target = Store.target(this)
+        tvTarget.text = if (target.isBlank()) "" else getString(R.string.target_label, target)
 
         val raw = Store.lastRaw(this)
         tvRaw.text = if (raw.isBlank()) "" else getString(R.string.raw_label, raw)

@@ -39,7 +39,7 @@ object UssdRenewal {
         Checker(ctx, onDone).run()
     }
 
-    private data class Target(val subId: Int, val operator: String, val codes: List<String>)
+    private data class Target(val subId: Int, val operator: String, val label: String, val codes: List<String>)
 
     private class Checker(
         private val context: Context,
@@ -54,7 +54,7 @@ object UssdRenewal {
         private var finished = false
         private var manager: TelephonyManager? = null
 
-        private val timeout = Runnable { nextTarget() }
+        private val timeout = Runnable { nextCode() }
 
         fun run() {
             Renewal.markAttempt(context)
@@ -80,7 +80,9 @@ object UssdRenewal {
                         val raw = (info.carrierName?.toString() ?: "").ifBlank {
                             info.displayName?.toString() ?: ""
                         }
-                        list.add(Target(info.subscriptionId, arabicOperator(raw), codesFor(raw)))
+                        val op = arabicOperator(raw)
+                        val slot = info.simSlotIndex + 1
+                        list.add(Target(info.subscriptionId, op, "$op — شريحة $slot", codesFor(raw)))
                     }
                 }
             } catch (e: Exception) {
@@ -93,7 +95,8 @@ object UssdRenewal {
                 } catch (e: Exception) {
                     ""
                 }
-                list.add(Target(-1, arabicOperator(raw), codesFor(raw)))
+                val op = arabicOperator(raw)
+                list.add(Target(-1, op, op, codesFor(raw)))
             }
             return list
         }
@@ -110,11 +113,21 @@ object UssdRenewal {
             }
         }
 
+        /**
+         * أكواد الاستعلام لكل شبكة، بالترتيب. كلها مجانية.
+         * لو الشبكة رجّعت «REQUESTED APPLICATION UNAVAILABLE» أو فشل، بنجرب اللي بعده.
+         */
         private fun codesFor(raw: String): List<String> {
             val o = raw.lowercase()
             return when {
-                o.contains("vodafone") || raw.contains("فودافون") -> listOf("*225#", "1")
-                else -> listOf("#0#")
+                o.contains("vodafone") || raw.contains("فودافون") ->
+                    listOf("*225#", "*225*1#", "#0#", "*0#", "#100#", "*100#", "#888#", "*888#")
+                o.contains("orange") || raw.contains("اورنج") ->
+                    listOf("#0#", "*0#", "#100#", "*100#", "#16#", "*16#")
+                o.contains("etisalat") || raw.contains("اتصالات") ->
+                    listOf("#0#", "*0#", "#100#", "*100#", "#555#")
+                else ->
+                    listOf("#0#", "*0#", "#100#", "*100#")
             }
         }
 
@@ -126,6 +139,7 @@ object UssdRenewal {
             val target = targets[index]
             step = 0
             menuSteps = 0
+            Store.setTarget(context, target.label)
             manager = try {
                 val base = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
                 if (target.subId >= 0) base.createForSubscriptionId(target.subId) else base
@@ -145,6 +159,19 @@ object UssdRenewal {
             handler.removeCallbacks(timeout)
             index++
             beginTarget()
+        }
+
+        /** الكود الحالي مشي، نجرب الكود اللي بعده على نفس الشريحة. */
+        private fun nextCode() {
+            handler.removeCallbacks(timeout)
+            val target = targets.getOrNull(index) ?: return
+            step++
+            if (step < target.codes.size) {
+                handler.postDelayed(timeout, TIMEOUT_MS)
+                send(target.codes[step])
+            } else {
+                nextTarget()
+            }
         }
 
         private fun send(code: String) {
@@ -183,13 +210,8 @@ object UssdRenewal {
                         }
                     }
 
-                    // وإلا نكمّل بخطوات الكود المعروفة (زي فودافون *225# ثم 1)
-                    if (step + 1 < target.codes.size) {
-                        step++
-                        send(target.codes[step])
-                    } else {
-                        nextTarget()
-                    }
+                    // مفيش تاريخ ولا منيو مفهوم (زي REQUESTED APPLICATION UNAVAILABLE) → نجرب كود تاني
+                    nextCode()
                 }
 
                 override fun onReceiveUssdResponseFailed(
@@ -198,7 +220,7 @@ object UssdRenewal {
                     failureCode: Int
                 ) {
                     Store.setLastError(context, "USSD error code $failureCode")
-                    nextTarget()
+                    nextCode()
                 }
             }
 
@@ -206,10 +228,10 @@ object UssdRenewal {
                 tm.sendUssdRequest(code, callback, handler)
             } catch (e: SecurityException) {
                 Store.setLastError(context, "SecurityException: ${e.message}")
-                nextTarget()
+                nextCode()
             } catch (e: Exception) {
                 Store.setLastError(context, e.javaClass.simpleName + ": " + (e.message ?: ""))
-                nextTarget()
+                nextCode()
             }
         }
 
