@@ -6,115 +6,106 @@
 <meta name="theme-color" content="#0B6E4F">
 <title>عدّاد البيانات</title>
 <style>
-  :root { --green:#0B6E4F; --gray:#5A5A5A; --light:#8A8A8A; --line:#E6E6E6; }
+  :root { --green:#0B6E4F; --gray:#5A5A5A; --light:#8A8A8A; --line:#EDEFEF; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
-    margin: 0; padding: 0;
+    margin: 0; padding: 0 0 24px;
     font-family: "Noto Kufi Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
     background: #F2F3F5; color: #111;
   }
   .banner {
     background: #FFF4D6; color: #7A5B00; text-align: center;
-    font-size: 13px; padding: 8px 12px; border-bottom: 1px solid #F0E0B0;
+    font-size: 12.5px; padding: 8px 12px; border-bottom: 1px solid #F0E0B0;
   }
-  .phone {
-    max-width: 420px; margin: 14px auto 18px; background: #fff;
-    border-radius: 18px; box-shadow: 0 6px 22px rgba(0,0,0,.10);
-    overflow: hidden;
+  .card {
+    max-width: 420px; margin: 14px auto 0; background: #fff;
+    border-radius: 16px; box-shadow: 0 4px 18px rgba(0,0,0,.08);
+    padding: 20px 16px 18px; text-align: center;
   }
-  .screen { padding: 24px 18px 22px; text-align: center; }
-  .op { font-size: 13px; color: var(--light); margin-bottom: 2px; }
-  .renew { font-size: 17px; color: var(--gray); }
-  .unknown { font-size: 26px; font-weight: 700; color: #9A9A9A; margin: 4px 0 16px; }
-  .block + .block { border-top: 1px dashed #EFEFEF; padding-top: 16px; }
-  .divider { height: 1px; background: var(--line); margin: 16px 0 20px; }
-  .slabel { font-size: 14px; color: var(--gray); }
-  .session { font-size: 36px; font-weight: 700; margin-top: 6px; }
-  .counters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
-  .counter { background: #F7F8F8; border: 1px solid #ECEEEF; border-radius: 10px; padding: 10px 6px; }
-  .counter .cname { font-size: 12px; color: #6B6B6B; margin-bottom: 4px; }
-  .counter .cval { font-size: 17px; font-weight: 700; color: #111; }
-  .counter .cval small { font-size: 11px; font-weight: 400; color: #7A7A7A; }
-  .left { font-size: 12px; color: #7A7A7A; margin-top: 6px; }
-  .sub { font-size: 11.5px; color: #9A9A9A; margin-top: 8px; line-height: 1.6; }
-  .buttons { display: flex; gap: 10px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+  .block { padding: 6px 0 12px; }
+  .block + .block { border-top: 1px dashed var(--line); padding-top: 14px; }
+  .op { font-size: 13px; color: var(--light); }
+  .unknown { font-size: 26px; font-weight: 700; color: #9A9A9A; margin-top: 2px; }
+  .divider { height: 1px; background: var(--line); margin: 6px 0 16px; }
+  .slabel { font-size: 15px; font-weight: 600; color: #333; }
+  .left { font-size: 12px; color: #7A7A7A; margin-top: 5px; }
+  .counters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+  .counter { background: #F7F8F8; border: 1px solid #ECEEEF; border-radius: 12px; padding: 11px 4px 10px; }
+  .counter .cname { font-size: 11.5px; color: #6B6B6B; margin-bottom: 5px; line-height: 1.4; }
+  .counter .cval { font-size: 19px; font-weight: 700; color: #111; }
+  .counter .cval small { font-size: 10.5px; font-weight: 400; color: #7A7A7A; display: block; margin-top: 2px; }
+  .buttons { display: flex; gap: 8px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
   .btn {
-    background: var(--green); color: #fff; border: 0; border-radius: 6px;
-    padding: 11px 20px; font-size: 14px; font-family: inherit; cursor: pointer;
+    background: var(--green); color: #fff; border: 0; border-radius: 8px;
+    padding: 11px 18px; font-size: 13.5px; font-family: inherit; cursor: pointer;
   }
-  .btn.ghost { background: #EFEFEF; color: #333; }
-  .sessions { display: none; margin-top: 16px; text-align: right; }
+  .btn.ghost { background: #EFF1F1; color: #333; }
+  .sessions { display: none; margin-top: 14px; text-align: right; }
   .sessions.open { display: block; }
-  .sessions h2 { font-size: 13px; margin: 0 0 8px; color: var(--gray); font-weight: 600; }
+  .sessions h2 { font-size: 12.5px; margin: 0 0 8px; color: var(--gray); font-weight: 600; }
   .row {
     display: flex; justify-content: space-between; align-items: center;
     border: 1px solid #EEE; border-radius: 8px; padding: 9px 11px; margin-bottom: 7px;
-    font-size: 13px;
+    font-size: 12.5px; color: #555;
   }
-  .row span:last-child { font-weight: 700; color: var(--green); }
-  .note { max-width: 420px; margin: 0 auto 26px; padding: 0 18px; font-size: 12px; color: #6B6B6B; text-align: center; line-height: 1.75; }
+  .notes { max-width: 420px; margin: 12px auto 0; padding: 0 16px; font-size: 11.5px; color: #6B6B6B; text-align: center; line-height: 1.8; }
+  .notes p { margin: 6px 0; }
 </style>
 </head>
 <body>
 
-<div class="banner">معاينة — الشكل النهائي للتطبيق</div>
+<div class="banner">معاينة — الشكل النهائي للتطبيق (الأرقام تجريبية)</div>
 
-<div class="phone">
-  <div class="screen">
+<div class="card">
 
-    <div class="block">
-      <div class="op">أورنج</div>
-      <div class="renew">الباقة هتتجدد يوم</div>
-      <div class="unknown">مش معروف</div>
-    </div>
-
-    <div class="block">
-      <div class="op">e&amp; (اتصالات)</div>
-      <div class="renew">الباقة هتتجدد يوم</div>
-      <div class="unknown">مش معروف</div>
-    </div>
-
-    <div class="divider"></div>
-
-    <div class="slabel">استهلاك النهاردة</div>
-    <div class="left">من 12 بالليل لـ 12 بالليل — فاضل <span id="left">—</span> على التصفير</div>
-
-    <div class="counters">
-      <div class="counter">
-        <div class="cname">واي فاي</div>
-        <div class="cval">120.4 <small>ميجا</small></div>
-      </div>
-      <div class="counter">
-        <div class="cname">SIM 1 · أورنج</div>
-        <div class="cval">180.0 <small>ميجا</small></div>
-      </div>
-      <div class="counter">
-        <div class="cname">SIM 2 · e&amp;</div>
-        <div class="cval">12.0 <small>ميجا</small></div>
-      </div>
-    </div>
-
-    <div class="buttons">
-      <button class="btn" id="toggle">آخر 5 جلسات</button>
-      <button class="btn ghost" id="retry">جرّب تاني</button>
-    </div>
-
-    <div class="sessions" id="sessions">
-      <h2>آخر 5 جلسات (فاضية لحد ما التطبيق يشتغل على التليفون)</h2>
-      <div class="row"><span>مفيش جلسات مسجلة لسه</span><span>—</span></div>
-    </div>
-
-    <div class="sub">تاريخ التجديد بيتجاب من الشريحة على التليفون (كود الشبكة)، مش من المتصفح.</div>
-    <div class="sub">الرقم فوق تجريبي — في التطبيق بيتحسب من عدّاد التليفون لكل شريحة، وبيتصفّر لوحده 12 بالليل.</div>
+  <div class="block">
+    <div class="op">أورنج · الباقة هتتجدد يوم</div>
+    <div class="unknown">مش معروف</div>
   </div>
+
+  <div class="block">
+    <div class="op">e&amp; (اتصالات) · الباقة هتتجدد يوم</div>
+    <div class="unknown">مش معروف</div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="slabel">استهلاك النهاردة</div>
+  <div class="left">من 12 بالليل لـ 12 بالليل — فاضل <span id="left">—</span> على التصفير</div>
+
+  <div class="counters">
+    <div class="counter">
+      <div class="cname">واي فاي</div>
+      <div class="cval">120.4<small>ميجا</small></div>
+    </div>
+    <div class="counter">
+      <div class="cname">SIM 1<br>أورنج</div>
+      <div class="cval">180.0<small>ميجا</small></div>
+    </div>
+    <div class="counter">
+      <div class="cname">SIM 2<br>e&amp;</div>
+      <div class="cval">12.0<small>ميجا</small></div>
+    </div>
+  </div>
+
+  <div class="buttons">
+    <button class="btn" id="toggle">آخر 5 جلسات</button>
+    <button class="btn ghost" id="retry">جرّب تاني</button>
+  </div>
+
+  <div class="sessions" id="sessions">
+    <h2>آخر 5 جلسات</h2>
+    <div class="row"><span>مفيش جلسات مسجلة لسه</span><span>—</span></div>
+  </div>
+
 </div>
 
-<p class="note">الصفحة دي بتوريك شكل الشاشة بس. على التليفون، التطبيق بيسأل كل شريحة لوحده ويحط التاريخ وباقي الأيام مكان «مش معروف».</p>
+<div class="notes">
+  <p>الأرقام فوق تجريبية للشكل بس. المتصفح مابيقدرش يقيس استهلاك التليفون — العدّادات الحقيقية جوه التطبيق، لكل شريحة والواي فاي لوحدهم، من 12 بالليل لـ 12 بالليل.</p>
+  <p>تاريخ التجديد بيتجاب من الشريحة على التليفون (كود الشبكة)، مش من المتصفح.</p>
+</div>
 
 <script>
-  document.getElementById('toggle').addEventListener('click', function () {
-    document.getElementById('sessions').classList.toggle('open');
-  });
   function tick() {
     var now = new Date();
     var midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
@@ -127,6 +118,9 @@
   tick();
   setInterval(tick, 30000);
 
+  document.getElementById('toggle').addEventListener('click', function () {
+    document.getElementById('sessions').classList.toggle('open');
+  });
   document.getElementById('retry').addEventListener('click', function () {
     var btn = this;
     btn.textContent = 'بيجيب…';
