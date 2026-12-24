@@ -29,7 +29,8 @@
   .block + .block { border-top: 1px dashed #EFEFEF; padding-top: 16px; }
   .divider { height: 1px; background: var(--line); margin: 16px 0 20px; }
   .slabel { font-size: 14px; color: var(--gray); }
-  .session { font-size: 34px; font-weight: 700; margin-top: 6px; }
+  .session { font-size: 36px; font-weight: 700; margin-top: 6px; }
+  .left { font-size: 12px; color: #7A7A7A; margin-top: 6px; }
   .sub { font-size: 11.5px; color: #9A9A9A; margin-top: 8px; line-height: 1.6; }
   .buttons { display: flex; gap: 10px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
   .btn {
@@ -70,8 +71,9 @@
 
     <div class="divider"></div>
 
-    <div class="slabel">استهلاك الجلسة الحالية</div>
-    <div class="session">0.0 ميجا</div>
+    <div class="slabel">استهلاك النهاردة</div>
+    <div class="session">312.4 ميجا</div>
+    <div class="left">من 00:00 لـ 00:00 — فاضل <span id="left">—</span> على التصفير</div>
 
     <div class="buttons">
       <button class="btn" id="toggle">آخر 5 جلسات</button>
@@ -88,6 +90,7 @@
     </div>
 
     <div class="sub">تاريخ التجديد بيتجاب من الشريحة على التليفون (كود الشبكة)، مش من المتصفح.</div>
+    <div class="sub">الرقم فوق تجريبي — في التطبيق بيتحسب من عدّاد التليفون لكل شريحة، وبيتصفّر لوحده 12 بالليل.</div>
   </div>
 </div>
 
@@ -97,6 +100,18 @@
   document.getElementById('toggle').addEventListener('click', function () {
     document.getElementById('sessions').classList.toggle('open');
   });
+  function tick() {
+    var now = new Date();
+    var midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+    var ms = midnight - now;
+    var h = Math.floor(ms / 3600000);
+    var m = Math.floor((ms % 3600000) / 60000);
+    var el = document.getElementById('left');
+    if (el) el.textContent = h + ' ساعة و' + m + ' دقيقة';
+  }
+  tick();
+  setInterval(tick, 30000);
+
   document.getElementById('retry').addEventListener('click', function () {
     var btn = this;
     btn.textContent = 'بيجيب…';
