@@ -24,6 +24,8 @@ class MainActivity : Activity() {
     private lateinit var linesContainer: LinearLayout
     private lateinit var tvSession: TextView
     private lateinit var tvRaw: TextView
+    private lateinit var tvCounter: TextView
+    private lateinit var btnUsage: Button
     private lateinit var tvError: TextView
     private var checking = false
 
@@ -42,6 +44,15 @@ class MainActivity : Activity() {
         linesContainer = findViewById(R.id.linesContainer)
         tvSession = findViewById(R.id.tvSession)
         tvRaw = findViewById(R.id.tvRaw)
+        tvCounter = findViewById(R.id.tvCounter)
+        btnUsage = findViewById(R.id.btnUsage)
+        btnUsage.setOnClickListener {
+            try {
+                startActivity(android.content.Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS))
+            } catch (e: Exception) {
+                // مفيش شاشة استخدام بيانات على الجهاز
+            }
+        }
         tvError = findViewById(R.id.tvError)
         val btnSessions = findViewById<Button>(R.id.btnSessions)
         val btnRetry = findViewById<Button>(R.id.btnRetry)
@@ -130,8 +141,20 @@ class MainActivity : Activity() {
             }
         }
 
-        val bytes = Store.currentSessionBytes(this) ?: 0L
-        tvSession.text = getString(R.string.mb, formatMb(bytes))
+        val source = Traffic.source(this)
+        val bytes = Store.currentSessionBytes(this)
+        tvSession.text = if (bytes == null && source == Traffic.SRC_NONE) {
+            getString(R.string.session_na)
+        } else {
+            getString(R.string.mb, formatMb(bytes ?: 0L))
+        }
+        tvCounter.text = when (source) {
+            Traffic.SRC_TRAFFIC_STATS -> getString(R.string.counter_traffic)
+            Traffic.SRC_NETWORK_STATS -> getString(R.string.counter_netstats)
+            else -> getString(R.string.counter_none)
+        }
+        btnUsage.visibility =
+            if (source == Traffic.SRC_NONE) android.view.View.VISIBLE else android.view.View.GONE
 
         val raw = Store.lastRaw(this)
         tvRaw.text = if (raw.isBlank()) "" else getString(R.string.raw_label, raw)

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- حالة الشبكة: لمعرفة امتى الداتا فتحت وامتى اتقفلت -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -7,6 +8,10 @@
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <!-- عشان نعرف الشريحة (أورنج/فودافون) لو التليفون فيه خطين -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- بديل لعدّاد TrafficStats لو الجهاز مش بيدعمه (بيتفتح من إعدادات الاستخدام) -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
     <!-- الخدمة اللي بتعد في الخلفية -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <!-- لمعرفة إن التليفون اتعمله reboot وهو في نص جلسة -->

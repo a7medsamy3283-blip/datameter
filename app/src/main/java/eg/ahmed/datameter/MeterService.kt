@@ -47,14 +47,14 @@ class MeterService : Service() {
         handleReboot()
         cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
         registerCallback()
-        if (cellularUp() && mobileDataOn()) startSession()
+        if (mobileDataOn()) startSession()
         handler.post(tick)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // لو النظام رجّع الخدمة بعد ما قتلها
         handleReboot()
-        if (cellularUp() && mobileDataOn()) startSession()
+        if (mobileDataOn()) startSession()
         return START_STICKY
     }
 
@@ -113,21 +113,26 @@ class MeterService : Service() {
         return caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
     }
 
-    @Suppress("DEPRECATION")
-    private fun mobileDataOn(): Boolean = try {
-        Settings.Global.getInt(contentResolver, "mobile_data") == 1
-    } catch (e: Exception) {
-        true
+    private fun mobileDataOn(): Boolean {
+        // الأفضل: حالة الداتا من الشبكة نفسها
+        try {
+            val tm = getSystemService(Context.TELEPHONY_SERVICE) as android.telephony.TelephonyManager
+            val state = tm.dataState
+            if (state == android.telephony.TelephonyManager.DATA_CONNECTED) return true
+            if (state == android.telephony.TelephonyManager.DATA_DISCONNECTED) return false
+        } catch (e: Exception) {
+            // نكمل بالطريقة التانية
+        }
+        return try {
+            Settings.Global.getInt(contentResolver, "mobile_data") == 1
+        } catch (e: Exception) {
+            true
+        }
     }
 
     // ---------- عدّاد البايت ----------
 
-    private fun mobileBytes(): Long {
-        val rx = TrafficStats.getMobileRxBytes()
-        val tx = TrafficStats.getMobileTxBytes()
-        if (rx < 0 || tx < 0) return -1L
-        return rx + tx
-    }
+    private fun mobileBytes(): Long = Traffic.mobileBytes(this)
 
     private fun startSession() {
         val open = Store.openStart(this)
@@ -174,7 +179,7 @@ class MeterService : Service() {
                 if (now >= 0) Store.updateOpen(this, now)
                 updateNotification()
             }
-        } else if (cellularUp() && mobileDataOn()) {
+        } else if (mobileDataOn()) {
             startSession()
         }
 

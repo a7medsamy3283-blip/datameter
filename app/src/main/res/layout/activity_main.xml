@@ -40,6 +40,27 @@
         android:textColor="#111111"
         android:text="0.0 ميجا" />
 
+    <TextView
+        android:id="@+id/tvCounter"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center"
+        android:textSize="12sp"
+        android:textColor="#9A9A9A" />
+
+    <Button
+        android:id="@+id/btnUsage"
+        android:layout_width="wrap_content"
+        android:layout_height="36dp"
+        android:layout_marginTop="10dp"
+        android:minWidth="0dp"
+        android:paddingLeft="14dp"
+        android:paddingRight="14dp"
+        android:textSize="12sp"
+        android:visibility="gone"
+        android:text="@string/usage_button" />
+
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
