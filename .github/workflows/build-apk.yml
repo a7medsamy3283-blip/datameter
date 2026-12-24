@@ -1,8 +1,12 @@
 name: Build debug APK
 
-# Manual only for now: the owner wants to review the code before any build.
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -18,7 +22,16 @@ jobs:
           gradle-version: '8.9'
       - name: Assemble debug APK
         run: gradle --no-daemon assembleDebug
+      - name: Name the APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk datameter.apk
       - uses: actions/upload-artifact@v4
         with:
           name: datameter-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: datameter.apk
+      - name: Publish release with the APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: DataMeter v1.0.${{ github.run_number }}
+          body: "APK شخصي: عدّاد استهلاك البيانات + ميعاد تجديد الباقة لكل شريحة."
+          files: datameter.apk

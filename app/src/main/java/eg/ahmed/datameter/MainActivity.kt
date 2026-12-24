@@ -4,11 +4,16 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.ViewGroup
 import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.TextView
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -16,9 +21,7 @@ import java.util.Locale
 
 class MainActivity : Activity() {
 
-    private lateinit var tvRenewalLine: TextView
-    private lateinit var tvDays: TextView
-    private lateinit var tvOperator: TextView
+    private lateinit var linesContainer: LinearLayout
     private lateinit var tvSession: TextView
 
     private val handler = Handler(Looper.getMainLooper())
@@ -33,9 +36,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        tvRenewalLine = findViewById(R.id.tvRenewalLine)
-        tvDays = findViewById(R.id.tvDays)
-        tvOperator = findViewById(R.id.tvOperator)
+        linesContainer = findViewById(R.id.linesContainer)
         tvSession = findViewById(R.id.tvSession)
         val btnSessions = findViewById<Button>(R.id.btnSessions)
 
@@ -67,13 +68,11 @@ class MainActivity : Activity() {
         render()
     }
 
-    /** صلاحية المكالمات (لكود USSD) وقراءة بيانات الخط (لمعرفة الشريحة). */
+    /** صلاحية المكالمات (لكود USSD) وقراءة بيانات الخط (لمعرفة الشرائح). */
     private fun askPermissions() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
         val wanted = arrayOf(Manifest.permission.CALL_PHONE, Manifest.permission.READ_PHONE_STATE)
-        val missing = wanted.filter {
-            checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
-        }
+        val missing = wanted.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
         if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 100)
     }
 
@@ -81,7 +80,7 @@ class MainActivity : Activity() {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
             checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
 
-    /** لو عدّى 24 ساعة (أو لسه مفيش تاريخ) بنسأل الشبكة بنفسنا. */
+    /** لو عدّى 24 ساعة (أو لسه مفيش ولا تاريخ) بنسأل كل شريحة بنفسنا. */
     private fun checkRenewal() {
         if (!canCall()) return
         if (!Renewal.needsCheck(this)) return
@@ -89,31 +88,82 @@ class MainActivity : Activity() {
     }
 
     private fun render() {
-        val date = Renewal.cachedDate(this)
+        val lines = Renewal.lines(this)
+        linesContainer.removeAllViews()
 
-        if (date == null) {
-            tvRenewalLine.setText(
-                if (canCall()) R.string.renewal_fetching else R.string.renewal_need_permission
+        if (lines.isEmpty()) {
+            linesContainer.addView(
+                textView(
+                    text = getString(if (canCall()) R.string.renewal_fetching else R.string.renewal_need_permission),
+                    sizeSp = 18f,
+                    color = Color.parseColor("#5A5A5A"),
+                    bold = false
+                )
             )
-            tvDays.text = ""
-            tvOperator.text = ""
         } else {
-            tvRenewalLine.text = getString(R.string.renewal_line, Dates.arabicDayMonth(date))
-            val days = Dates.daysLeft(date)
-            tvDays.text = when {
-                days > 10 -> getString(R.string.days_many, days)
-                days >= 3 -> getString(R.string.days_few, days)
-                days == 2 -> getString(R.string.days_two)
-                days == 1 -> getString(R.string.days_one)
-                days == 0 -> getString(R.string.days_today)
-                else -> getString(R.string.days_past)
+            for (line in lines) {
+                linesContainer.addView(lineBlock(line))
             }
-            tvOperator.text = Renewal.cachedOperator(this) ?: ""
         }
 
         val bytes = Store.currentSessionBytes(this) ?: 0L
         tvSession.text = getString(R.string.mb, formatMb(bytes))
     }
+
+    private fun lineBlock(line: Store.Line): LinearLayout {
+        val block = LinearLayout(this)
+        block.orientation = LinearLayout.VERTICAL
+        block.gravity = Gravity.CENTER_HORIZONTAL
+        val params = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+        params.bottomMargin = dp(14)
+        block.layoutParams = params
+
+        block.addView(
+            textView(line.operator, 14f, Color.parseColor("#8A8A8A"), false)
+        )
+
+        val date = Dates.parseIso(line.date)
+        if (date == null) {
+            block.addView(textView(getString(R.string.renewal_unknown), 16f, Color.parseColor("#5A5A5A"), false))
+            return block
+        }
+
+        block.addView(
+            textView(getString(R.string.renewal_line, Dates.arabicDayMonth(date)), 18f, Color.parseColor("#5A5A5A"), false)
+        )
+
+        val days = Dates.daysLeft(date)
+        val daysText = when {
+            days > 10 -> getString(R.string.days_many, days)
+            days >= 3 -> getString(R.string.days_few, days)
+            days == 2 -> getString(R.string.days_two)
+            days == 1 -> getString(R.string.days_one)
+            days == 0 -> getString(R.string.days_today)
+            else -> getString(R.string.days_past)
+        }
+        block.addView(textView(daysText, 34f, Color.parseColor("#0B6E4F"), true))
+        return block
+    }
+
+    private fun textView(text: String, sizeSp: Float, color: Int, bold: Boolean): TextView {
+        val view = TextView(this)
+        view.text = text
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
+        view.setTextColor(color)
+        view.gravity = Gravity.CENTER
+        view.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+        if (bold) view.setTypeface(null, android.graphics.Typeface.BOLD)
+        return view
+    }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
 
     private fun showSessions() {
         val list = Store.sessions(this).take(5)

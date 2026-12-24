@@ -10,16 +10,16 @@ import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 
 /**
- * بيبعت كود الشبكة بنفسه (USSD) ويقرا الرد، من غير أي تدخل من المستخدم.
+ * بيسأل كل شريحة لوحدها بكود الشبكة (USSD) ويقرا الرد — من غير أي تدخل من المستخدم.
  *
  * - أورنج: #0#   |   فودافون: *225# وبعدها 1
- * - بيختار الشريحة الصح لو التليفون فيه خطين (بالـ subscriptionId).
- * - لو الرد فيه تاريخ تجديد → بيتحفظ. لو الرد منيو → بيبعت الاختيار اللي بعده.
- * - لو الشبكة رفضت أو التليفون منع الطلب، بيرجع false والتطبيق يفضل على آخر تاريخ معروف.
+ * - لو فيه خطين، بيسأل الأول وبعدين التاني ويحفظ تاريخ كل واحد باسم شبكته.
+ * - لو الرد منيو، بيبعت الاختيار اللي بعده في نفس الجلسة.
+ * - أي فشل في شريحة مبيوقفش التانية.
  */
 object UssdRenewal {
 
-    private const val TIMEOUT_MS = 40_000L
+    private const val TIMEOUT_MS = 25_000L
 
     fun start(context: Context, onDone: ((Boolean) -> Unit)? = null) {
         val ctx = context.applicationContext
@@ -29,102 +29,127 @@ object UssdRenewal {
             return
         }
         if (ctx.checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
-            // من غير صلاحية المكالمات مفيش USSD
             onDone?.invoke(false)
             return
         }
         Checker(ctx, onDone).run()
     }
 
+    private data class Target(val subId: Int, val operator: String, val codes: List<String>)
+
     private class Checker(
         private val context: Context,
         private val onDone: ((Boolean) -> Unit)?
     ) {
         private val handler = Handler(Looper.getMainLooper())
-        private var finished = false
+        private var targets: List<Target> = emptyList()
+        private var index = 0
         private var step = 0
-        private var codes: List<String> = emptyList()
-        private var operatorName: String = ""
-        private var tm: TelephonyManager? = null
+        private var anySuccess = false
+        private var finished = false
+        private var manager: TelephonyManager? = null
 
-        private val timeout = Runnable { finish(false) }
+        private val timeout = Runnable { nextTarget() }
 
         fun run() {
             Renewal.markAttempt(context)
-            val target = pickSubscription()
-            operatorName = target.second
-            codes = codesFor(operatorName)
-            tm = if (target.first >= 0) {
-                val base = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
-                base.createForSubscriptionId(target.first)
-            } else {
-                context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
+            targets = buildTargets()
+            if (targets.isEmpty()) {
+                finish()
+                return
             }
-            handler.postDelayed(timeout, TIMEOUT_MS)
-            sendNext()
+            index = 0
+            beginTarget()
         }
 
-        /** بيرجع (subscriptionId, اسم الشبكة) — أول شريحة أورنج، وإلا فودافون، وإلا الأولى. */
-        private fun pickSubscription(): Pair<Int, String> {
-            var firstId = -1
-            var firstCarrier = ""
-            var vodafoneId = -1
+        /** شريحة لكل خط في التليفون، ولو مفيش معلومات بنستخدم الشريحة الافتراضية. */
+        private fun buildTargets(): List<Target> {
+            val list = ArrayList<Target>()
             try {
                 val sm = context.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as SubscriptionManager
-                val list = sm.activeSubscriptionInfoList
-                if (list != null) {
-                    for (info in list) {
-                        val carrier = (info.carrierName?.toString() ?: "").trim()
-                        val display = (info.displayName?.toString() ?: "").trim()
-                        val hay = "$carrier $display".lowercase()
-                        if (firstId < 0) {
-                            firstId = info.subscriptionId
-                            firstCarrier = carrier
+                val subs = sm.activeSubscriptionInfoList
+                if (subs != null) {
+                    for (info in subs) {
+                        val raw = (info.carrierName?.toString() ?: "").ifBlank {
+                            info.displayName?.toString() ?: ""
                         }
-                        if (hay.contains("orange") || hay.contains("اورنج")) return info.subscriptionId to "Orange"
-                        if (vodafoneId < 0 && (hay.contains("vodafone") || hay.contains("فودافون"))) {
-                            vodafoneId = info.subscriptionId
-                            operatorName = "Vodafone"
-                        }
+                        list.add(Target(info.subscriptionId, arabicOperator(raw), codesFor(raw)))
                     }
                 }
             } catch (e: Exception) {
-                // من غير صلاحية قراءة بيانات الخط، بنكمل بالشريحة الافتراضية
+                // من غير صلاحية قراءة الخطوط، بنكمل بالشريحة الافتراضية
             }
-            if (vodafoneId >= 0) return vodafoneId to "Vodafone"
-            if (firstId >= 0) return firstId to firstCarrier
-
-            // آخر محاولة: اسم الشبكة من الـ TelephonyManager
-            val guess = try {
-                val t = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
-                (t.networkOperatorName ?: t.simOperatorName ?: "").trim()
-            } catch (e: Exception) {
-                ""
+            if (list.isEmpty()) {
+                val raw = try {
+                    (context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager)
+                        .networkOperatorName ?: ""
+                } catch (e: Exception) {
+                    ""
+                }
+                list.add(Target(-1, arabicOperator(raw), codesFor(raw)))
             }
-            return -1 to guess
+            return list
         }
 
-        private fun codesFor(operator: String): List<String> {
-            val o = operator.lowercase()
+        private fun arabicOperator(raw: String): String {
+            val o = raw.lowercase()
             return when {
-                o.contains("vodafone") || o.contains("فودافون") -> listOf("*225#", "1")
-                o.contains("orange") || o.contains("اورنج") -> listOf("#0#")
+                o.contains("orange") || raw.contains("اورنج") -> "أورنج"
+                o.contains("vodafone") || raw.contains("فودافون") -> "فودافون"
+                o.contains("etisalat") || raw.contains("اتصالات") -> "اتصالات"
+                o == "we" || o.contains("telecom egypt") -> "WE"
+                raw.isBlank() -> "الخط"
+                else -> raw
+            }
+        }
+
+        private fun codesFor(raw: String): List<String> {
+            val o = raw.lowercase()
+            return when {
+                o.contains("vodafone") || raw.contains("فودافون") -> listOf("*225#", "1")
                 else -> listOf("#0#")
             }
         }
 
+        private fun beginTarget() {
+            if (index >= targets.size) {
+                finish()
+                return
+            }
+            val target = targets[index]
+            step = 0
+            manager = try {
+                val base = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
+                if (target.subId >= 0) base.createForSubscriptionId(target.subId) else base
+            } catch (e: Exception) {
+                null
+            }
+            if (manager == null) {
+                nextTarget()
+                return
+            }
+            handler.removeCallbacks(timeout)
+            handler.postDelayed(timeout, TIMEOUT_MS)
+            sendNext()
+        }
+
+        private fun nextTarget() {
+            handler.removeCallbacks(timeout)
+            index++
+            beginTarget()
+        }
+
         private fun sendNext() {
             if (finished) return
-            if (step >= codes.size) {
-                finish(false)
+            val target = targets.getOrNull(index) ?: return
+            if (step >= target.codes.size) {
+                nextTarget()
                 return
             }
-            val code = codes[step]
-            val manager = tm
-            if (manager == null) {
-                finish(false)
-                return
-            }
+            val code = target.codes[step]
+            val tm = manager ?: return
+            val operatorName = target.operator
+            val subId = target.subId
 
             val callback = object : TelephonyManager.UssdResponseCallback() {
                 override fun onReceiveUssdResponse(
@@ -132,17 +157,18 @@ object UssdRenewal {
                     request: String?,
                     response: CharSequence?
                 ) {
+                    if (finished) return
                     val text = response?.toString() ?: ""
                     val date = UssdParser.parseDate(text)
                     if (date != null) {
-                        Renewal.saveSuccess(context, date, operatorName.ifBlank { null })
-                        finish(true)
-                    } else if (step + 1 < codes.size) {
-                        // الرد منيو (زي فودافون *225#) → بنبعت الاختيار اللي بعده
+                        Renewal.saveLine(context, subId, operatorName, date)
+                        anySuccess = true
+                        nextTarget()
+                    } else if (step + 1 < target.codes.size) {
                         step++
                         sendNext()
                     } else {
-                        finish(false)
+                        nextTarget()
                     }
                 }
 
@@ -151,24 +177,24 @@ object UssdRenewal {
                     request: String?,
                     failureCode: Int
                 ) {
-                    finish(false)
+                    nextTarget()
                 }
             }
 
             try {
-                manager.sendUssdRequest(code, callback, handler)
+                tm.sendUssdRequest(code, callback, handler)
             } catch (e: SecurityException) {
-                finish(false)
+                nextTarget()
             } catch (e: Exception) {
-                finish(false)
+                nextTarget()
             }
         }
 
-        private fun finish(ok: Boolean) {
+        private fun finish() {
             if (finished) return
             finished = true
             handler.removeCallbacks(timeout)
-            onDone?.invoke(ok)
+            onDone?.invoke(anySuccess)
         }
     }
 }

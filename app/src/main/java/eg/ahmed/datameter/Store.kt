@@ -21,10 +21,8 @@ object Store {
     private const val K_OPEN_LAST = "open_last"
     private const val K_OPEN_LAST_TS = "open_last_ts"
     private const val K_OPEN_BOOT = "open_boot"
-    private const val K_RENEW_DATE = "renew_date"
-    private const val K_RENEW_OP = "renew_op"
+    private const val K_LINES = "lines"
     private const val K_LAST_ATTEMPT = "last_attempt"
-    private const val K_LAST_SUCCESS = "last_success"
 
     private fun prefs(c: Context) =
         c.applicationContext.getSharedPreferences(PREF, Context.MODE_PRIVATE)
@@ -107,32 +105,37 @@ object Store {
         return (last - base).coerceAtLeast(0L)
     }
 
-    // ---------- ميعاد التجديد ----------
+    // ---------- مواعيد التجديد (سطر لكل شريحة) ----------
 
-    fun renewDate(c: Context): String? =
-        prefs(c).getString(K_RENEW_DATE, null)?.takeIf { it.isNotBlank() }
+    data class Line(val subId: Int, val operator: String, val date: String)
 
-    fun renewOperator(c: Context): String? =
-        prefs(c).getString(K_RENEW_OP, null)?.takeIf { it.isNotBlank() }
-
-    fun setRenewal(c: Context, date: String, operator: String) {
-        prefs(c).edit()
-            .putString(K_RENEW_DATE, date)
-            .putString(K_RENEW_OP, operator)
-            .apply()
+    fun lines(c: Context): List<Line> {
+        val raw = prefs(c).getString(K_LINES, null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                Line(o.optInt("sub", -1), o.optString("op", ""), o.optString("date", ""))
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
     }
 
-    /** آخر مرة جرّبنا نسأل الشبكة عن الميعاد. */
+    /** بيحفظ/يحدّث ميعاد شريحة واحدة. */
+    fun putLine(c: Context, line: Line) {
+        val list = lines(c).filter { it.subId != line.subId } + line
+        val arr = JSONArray()
+        list.forEach { l ->
+            arr.put(JSONObject().put("sub", l.subId).put("op", l.operator).put("date", l.date))
+        }
+        prefs(c).edit().putString(K_LINES, arr.toString()).apply()
+    }
+
+    /** آخر مرة جرّبنا نسأل الشبكة عن المواعيد. */
     fun lastAttempt(c: Context): Long = prefs(c).getLong(K_LAST_ATTEMPT, 0L)
 
     fun setLastAttempt(c: Context, ts: Long) {
         prefs(c).edit().putLong(K_LAST_ATTEMPT, ts).apply()
-    }
-
-    /** آخر مرة عرفنا فيها الميعاد بنجاح. */
-    fun lastSuccess(c: Context): Long = prefs(c).getLong(K_LAST_SUCCESS, 0L)
-
-    fun setLastSuccess(c: Context, ts: Long) {
-        prefs(c).edit().putLong(K_LAST_SUCCESS, ts).apply()
     }
 }
