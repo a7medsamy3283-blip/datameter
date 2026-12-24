@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:gravity="center_horizontal"
+    android:gravity="center"
     android:padding="24dp"
     android:background="#FFFFFF">
 
@@ -11,7 +11,6 @@
         android:id="@+id/tvRenewalLine"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="32dp"
         android:gravity="center"
         android:textSize="22sp"
         android:textColor="#5A5A5A"
@@ -72,5 +71,7 @@
         android:paddingLeft="18dp"
         android:paddingRight="18dp"
         android:textSize="14sp"
+        android:textColor="#FFFFFF"
+        android:backgroundTint="#0B6E4F"
         android:text="@string/sessions_button" />
 </LinearLayout>

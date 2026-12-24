@@ -67,7 +67,9 @@ class MainActivity : Activity() {
             tvRenewalLine.text = getString(R.string.renewal_line, Dates.arabicDayMonth(date))
             val days = Dates.daysLeft(date)
             tvDays.text = when {
-                days > 1 -> getString(R.string.days_left, days)
+                days > 10 -> getString(R.string.days_many, days)
+                days >= 3 -> getString(R.string.days_few, days)
+                days == 2 -> getString(R.string.days_two)
                 days == 1 -> getString(R.string.days_one)
                 days == 0 -> getString(R.string.days_today)
                 else -> getString(R.string.days_past)
