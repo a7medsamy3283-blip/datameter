@@ -3,19 +3,25 @@ package eg.ahmed.datameter
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkStats
+import android.telephony.SubscriptionManager
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
 /**
- * استهلاك بيانات الموبايل «النهاردة» من 00:00 لـ 00:00 بتوقيت التليفون.
+ * استهلاك «النهاردة» من 12 بالليل لـ 12 بالليل بتوقيت التليفون، لكل عدّاد لوحده:
+ * الواي فاي، والشريحة الأولى، والشريحة التانية.
  *
- * بيستخدم NetworkStatsManager (مش TrafficStats) عشان الرقم يبقى صحيح لليوم الحالي،
+ * بيستخدم NetworkStatsManager (مش TrafficStats) عشان الرقم يبقى صح لليوم الحالي،
  * وبيتصفّر لوحده لأن بداية الفترة بتتحسب من نص الليل كل مرة.
- * محتاج إذن «استخدام البيانات» (Usage access) — لو مش متاح بيرجع -1.
+ * محتاج إذن «استخدام البيانات» (Usage access).
  */
 object DailyUsage {
+
+    const val WIFI = "wifi"
+
+    data class Entry(val key: String, val label: String, val bytes: Long)
 
     fun startOfToday(): Long {
         val c = Calendar.getInstance()
@@ -26,44 +32,82 @@ object DailyUsage {
         return c.timeInMillis
     }
 
-    fun todayKey(): String =
-        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+    fun todayKey(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
-    /** قراءة من النظام. -1 لو الإذن مش متاح أو حصل خطأ. */
+    /** كل العدّادات المتاحة على الجهاز، بأسمائها. */
+    fun keys(c: Context): List<Pair<String, String>> {
+        val list = ArrayList<Pair<String, String>>()
+        list.add(WIFI to "واي فاي")
+        try {
+            val sm = c.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as SubscriptionManager
+            val subs = sm.activeSubscriptionInfoList
+            if (subs != null) {
+                for (info in subs) {
+                    val name = (info.carrierName?.toString() ?: "").ifBlank {
+                        info.displayName?.toString() ?: ""
+                    }
+                    val short = when {
+                        name.contains("orange", true) || name.contains("اورنج") -> "أورنج"
+                        name.contains("vodafone", true) || name.contains("فودافون") -> "فودافون"
+                        name.contains("etisalat", true) || name.contains("اتصالات") ||
+                            name.contains("e&", true) -> "e&"
+                        name.contains("we", true) -> "WE"
+                        name.isBlank() -> ""
+                        else -> name
+                    }
+                    val slot = info.simSlotIndex + 1
+                    val label = if (short.isBlank()) "SIM $slot" else "SIM $slot · $short"
+                    list.add("sim:${info.subscriptionId}" to label)
+                }
+            }
+        } catch (e: Exception) {
+            // من غير صلاحية الخطوط بنعرض الواي فاي بس
+        }
+        return list
+    }
+
+    /** آخر رقم محفوظ لكل عدّاد (بيتصفّر لو اليوم اتغير). */
+    fun cached(c: Context): List<Entry> {
+        val (date, values) = Store.todayMap(c)
+        val fresh = date == todayKey()
+        return keys(c).map { (key, label) ->
+            Entry(key, label, if (fresh) values[key] ?: 0L else 0L)
+        }
+    }
+
+    /** بيقرا من النظام ويحفظ، ويرجع القايمة. */
+    fun refresh(c: Context): List<Entry> {
+        val entries = keys(c).map { (key, label) ->
+            Entry(key, label, read(c, key))
+        }
+        val ok = entries.filter { it.bytes >= 0 }
+        if (ok.isNotEmpty()) {
+            Store.setTodayMap(c, todayKey(), ok.associate { it.key to it.bytes })
+        }
+        return cached(c)
+    }
+
     @Suppress("DEPRECATION")
-    fun query(c: Context): Long {
+    private fun read(c: Context, key: String): Long {
         return try {
             val nsm = c.getSystemService(Context.NETWORK_STATS_SERVICE)
                 as android.app.usage.NetworkStatsManager
-            val bucket: NetworkStats.Bucket = nsm.querySummaryForDevice(
-                ConnectivityManager.TYPE_MOBILE,
-                null,
-                startOfToday(),
-                System.currentTimeMillis()
-            )
+            val start = startOfToday()
+            val end = System.currentTimeMillis()
+            val bucket: NetworkStats.Bucket = if (key == WIFI) {
+                nsm.querySummaryForDevice(ConnectivityManager.TYPE_WIFI, null, start, end)
+            } else {
+                val subId = key.removePrefix("sim:").toIntOrNull() ?: -1
+                val sm = c.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as SubscriptionManager
+                val info = sm.activeSubscriptionInfoList?.firstOrNull { it.subscriptionId == subId }
+                nsm.querySummaryForDevice(ConnectivityManager.TYPE_MOBILE, info?.subscriberId, start, end)
+            }
             bucket.rxBytes + bucket.txBytes
         } catch (e: Exception) {
             -1L
         }
     }
 
-    /** آخر رقم محفوظ (بيتصفّر لو اليوم اتغير). */
-    fun cached(c: Context): Long {
-        if (Store.todayDate(c) != todayKey()) return 0L
-        return Store.todayBytes(c)
-    }
-
-    /** بيقرا من النظام ويحفظ. بيرجع الرقم، أو آخر رقم محفوظ لو القراءة فشلت. */
-    fun refresh(c: Context): Long {
-        val value = query(c)
-        if (value >= 0) {
-            Store.setToday(c, todayKey(), value)
-            return value
-        }
-        return cached(c)
-    }
-
-    /** فاضل كام على تصفير اليوم. */
     fun timeLeft(): String {
         val now = Calendar.getInstance()
         val midnight = Calendar.getInstance()

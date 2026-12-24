@@ -22,7 +22,7 @@ import java.util.Locale
 class MainActivity : Activity() {
 
     private lateinit var linesContainer: LinearLayout
-    private lateinit var tvSession: TextView
+    private lateinit var countersContainer: LinearLayout
     private lateinit var tvRaw: TextView
     private lateinit var tvReset: TextView
     private lateinit var tvTarget: TextView
@@ -44,7 +44,7 @@ class MainActivity : Activity() {
         setContentView(R.layout.activity_main)
 
         linesContainer = findViewById(R.id.linesContainer)
-        tvSession = findViewById(R.id.tvSession)
+        countersContainer = findViewById(R.id.countersContainer)
         tvRaw = findViewById(R.id.tvRaw)
         tvReset = findViewById(R.id.tvReset)
         tvTarget = findViewById(R.id.tvTarget)
@@ -158,9 +158,7 @@ class MainActivity : Activity() {
             }
         }
 
-        val source = Traffic.source(this)
-        val dayBytes = DailyUsage.cached(this)
-        tvSession.text = DailyUsage.format(dayBytes)
+        renderCounters()
         tvReset.text = if (!Traffic.hasUsageAccess(this) && Traffic.source(this) == Traffic.SRC_NONE) {
             getString(R.string.day_na)
         } else {
@@ -180,6 +178,28 @@ class MainActivity : Activity() {
         val raw = Store.lastRaw(this)
         tvRaw.text = if (raw.isBlank()) "" else getString(R.string.raw_label, raw)
         tvError.text = Store.lastError(this)
+    }
+
+    /** تلات عدادات: واي فاي + شريحة لكل خط. */
+    private fun renderCounters() {
+        val entries = DailyUsage.cached(this)
+        countersContainer.removeAllViews()
+        if (entries.isEmpty()) {
+            countersContainer.addView(textView(getString(R.string.session_na), 13f, Color.parseColor("#8A8A8A"), false))
+            return
+        }
+        for (entry in entries) {
+            val column = LinearLayout(this)
+            column.orientation = LinearLayout.VERTICAL
+            column.gravity = Gravity.CENTER_HORIZONTAL
+            val params = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            params.setMargins(dp(3), 0, dp(3), 0)
+            column.layoutParams = params
+
+            column.addView(textView(entry.label, 11f, Color.parseColor("#6B6B6B"), false))
+            column.addView(textView(DailyUsage.format(entry.bytes), 17f, Color.parseColor("#111111"), true))
+            countersContainer.addView(column)
+        }
     }
 
     private fun lineBlock(line: Store.Line): LinearLayout {
