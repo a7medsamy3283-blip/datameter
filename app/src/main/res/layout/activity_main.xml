@@ -40,16 +40,56 @@
         android:textColor="#111111"
         android:text="0.0 ميجا" />
 
-    <Button
-        android:id="@+id/btnSessions"
+    <LinearLayout
         android:layout_width="wrap_content"
-        android:layout_height="40dp"
-        android:layout_marginTop="34dp"
-        android:minWidth="0dp"
-        android:paddingLeft="18dp"
-        android:paddingRight="18dp"
-        android:textSize="14sp"
-        android:textColor="#FFFFFF"
-        android:backgroundTint="#0B6E4F"
-        android:text="@string/sessions_button" />
+        android:layout_height="wrap_content"
+        android:layout_marginTop="26dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnSessions"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:minWidth="0dp"
+            android:paddingLeft="16dp"
+            android:paddingRight="16dp"
+            android:textSize="14sp"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#0B6E4F"
+            android:text="@string/sessions_button" />
+
+        <Button
+            android:id="@+id/btnRetry"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginStart="10dp"
+            android:minWidth="0dp"
+            android:paddingLeft="16dp"
+            android:paddingRight="16dp"
+            android:textSize="14sp"
+            android:text="@string/retry_button" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvRaw"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:gravity="center"
+        android:maxLines="2"
+        android:ellipsize="end"
+        android:textSize="12sp"
+        android:textColor="#9A9A9A" />
+
+    <TextView
+        android:id="@+id/tvError"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="center"
+        android:maxLines="2"
+        android:ellipsize="end"
+        android:textSize="12sp"
+        android:textColor="#B33A3A" />
+
 </LinearLayout>

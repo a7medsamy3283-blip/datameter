@@ -59,6 +59,24 @@ object UssdParser {
         return null
     }
 
+    /**
+     * لو الرد منيو اختيارات، بيرجع رقم الاختيار اللي اسمه فيه «تجديد» أو "renew".
+     * بيتعامل مع «1-الرصيد 2-التجديد» و «1. تاريخ التجديد» و «2) Renewal».
+     */
+    fun pickMenuOption(raw: String?): String? {
+        if (raw.isNullOrBlank()) return null
+        val text = normalize(raw)
+        val keywords = listOf("تجديد", "التجديد", "تاريخ", "renew")
+        val optionRegex = Regex("(\\d{1,2})\\s*[)\\-.:]*\\s*([^\\d]{2,60})")
+        for (match in optionRegex.findAll(text)) {
+            val number = match.groupValues[1].toIntOrNull() ?: continue
+            if (number !in 1..9) continue
+            val label = match.groupValues[2].lowercase()
+            if (keywords.any { label.contains(it) }) return number.toString()
+        }
+        return null
+    }
+
     // «باقي 4 أيام» / "4 days remaining"
     private fun relative(text: String): Date? {
         val after = Regex("(باقي|متبقي|متبقى|فاضل|remaining)[^0-9]{0,12}(\\d{1,3})").find(text)

@@ -11,8 +11,8 @@ android {
         applicationId = "eg.ahmed.datameter"
         minSdk = 24
         targetSdk = 33
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 4
+        versionName = "1.0.4"
     }
 
     buildTypes {

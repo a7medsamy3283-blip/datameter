@@ -23,6 +23,9 @@ class MainActivity : Activity() {
 
     private lateinit var linesContainer: LinearLayout
     private lateinit var tvSession: TextView
+    private lateinit var tvRaw: TextView
+    private lateinit var tvError: TextView
+    private var checking = false
 
     private val handler = Handler(Looper.getMainLooper())
     private val refresh = object : Runnable {
@@ -38,9 +41,26 @@ class MainActivity : Activity() {
 
         linesContainer = findViewById(R.id.linesContainer)
         tvSession = findViewById(R.id.tvSession)
+        tvRaw = findViewById(R.id.tvRaw)
+        tvError = findViewById(R.id.tvError)
         val btnSessions = findViewById<Button>(R.id.btnSessions)
+        val btnRetry = findViewById<Button>(R.id.btnRetry)
 
         btnSessions.setOnClickListener { showSessions() }
+        btnRetry.setOnClickListener {
+            if (!canCall()) {
+                askPermissions()
+            } else {
+                checking = true
+                render()
+                UssdRenewal.start(this) {
+                    runOnUiThread {
+                        checking = false
+                        render()
+                    }
+                }
+            }
+        }
 
         MeterService.start(this)
         askPermissions()
@@ -84,7 +104,13 @@ class MainActivity : Activity() {
     private fun checkRenewal() {
         if (!canCall()) return
         if (!Renewal.needsCheck(this)) return
-        UssdRenewal.start(this) { runOnUiThread { render() } }
+        checking = true
+        UssdRenewal.start(this) {
+            runOnUiThread {
+                checking = false
+                render()
+            }
+        }
     }
 
     private fun render() {
@@ -92,14 +118,12 @@ class MainActivity : Activity() {
         linesContainer.removeAllViews()
 
         if (lines.isEmpty()) {
-            linesContainer.addView(
-                textView(
-                    text = getString(if (canCall()) R.string.renewal_fetching else R.string.renewal_need_permission),
-                    sizeSp = 18f,
-                    color = Color.parseColor("#5A5A5A"),
-                    bold = false
-                )
-            )
+            val message = when {
+                !canCall() -> getString(R.string.renewal_need_permission)
+                checking -> getString(R.string.renewal_fetching)
+                else -> getString(R.string.renewal_unknown)
+            }
+            linesContainer.addView(textView(message, 18f, Color.parseColor("#5A5A5A"), false))
         } else {
             for (line in lines) {
                 linesContainer.addView(lineBlock(line))
@@ -108,6 +132,10 @@ class MainActivity : Activity() {
 
         val bytes = Store.currentSessionBytes(this) ?: 0L
         tvSession.text = getString(R.string.mb, formatMb(bytes))
+
+        val raw = Store.lastRaw(this)
+        tvRaw.text = if (raw.isBlank()) "" else getString(R.string.raw_label, raw)
+        tvError.text = Store.lastError(this)
     }
 
     private fun lineBlock(line: Store.Line): LinearLayout {

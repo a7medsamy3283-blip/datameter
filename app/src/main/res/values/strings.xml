@@ -13,6 +13,8 @@
     <string name="days_past">الميعاد فات، محتاج تحديث</string>
     <string name="session_label">استهلاك الجلسة الحالية</string>
     <string name="sessions_button">آخر 5 جلسات</string>
+    <string name="retry_button">جرّب تاني</string>
+    <string name="raw_label">رد الشبكة: %1$s</string>
     <string name="sessions_title">آخر 5 جلسات</string>
     <string name="sessions_empty">مفيش جلسات مسجلة لسه</string>
     <string name="sessions_close">تمام</string>

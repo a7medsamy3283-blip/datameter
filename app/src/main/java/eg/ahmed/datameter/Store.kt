@@ -23,6 +23,8 @@ object Store {
     private const val K_OPEN_BOOT = "open_boot"
     private const val K_LINES = "lines"
     private const val K_LAST_ATTEMPT = "last_attempt"
+    private const val K_LAST_RAW = "last_raw"
+    private const val K_LAST_ERROR = "last_error"
 
     private fun prefs(c: Context) =
         c.applicationContext.getSharedPreferences(PREF, Context.MODE_PRIVATE)
@@ -137,5 +139,19 @@ object Store {
 
     fun setLastAttempt(c: Context, ts: Long) {
         prefs(c).edit().putLong(K_LAST_ATTEMPT, ts).apply()
+    }
+
+    /** آخر نص رجع من الشبكة (خام) — بيتعرض على الشاشة للمساعدة. */
+    fun lastRaw(c: Context): String = prefs(c).getString(K_LAST_RAW, "") ?: ""
+
+    fun setLastRaw(c: Context, text: String) {
+        prefs(c).edit().putString(K_LAST_RAW, text.take(400)).apply()
+    }
+
+    /** كود الخطأ اللي رجّعه النظام لو الطلب فشل. */
+    fun lastError(c: Context): String = prefs(c).getString(K_LAST_ERROR, "") ?: ""
+
+    fun setLastError(c: Context, text: String) {
+        prefs(c).edit().putString(K_LAST_ERROR, text).apply()
     }
 }
