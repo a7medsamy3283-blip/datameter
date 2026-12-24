@@ -80,9 +80,10 @@ object UssdRenewal {
                         val raw = (info.carrierName?.toString() ?: "").ifBlank {
                             info.displayName?.toString() ?: ""
                         }
-                        val op = arabicOperator(raw)
                         val slot = info.simSlotIndex + 1
-                        list.add(Target(info.subscriptionId, op, "$op — شريحة $slot", codesFor(raw)))
+                        val name = raw.ifBlank { subOperatorName(info.subscriptionId) }
+                        val kind = kindOf(name)
+                        list.add(Target(info.subscriptionId, kind, labelFor(name, kind, slot), codesFor(kind)))
                     }
                 }
             } catch (e: Exception) {
@@ -95,40 +96,55 @@ object UssdRenewal {
                 } catch (e: Exception) {
                     ""
                 }
-                val op = arabicOperator(raw)
-                list.add(Target(-1, op, op, codesFor(raw)))
+                val kind = kindOf(raw)
+                list.add(Target(-1, kind, labelFor(raw, kind, 0), codesFor(kind)))
             }
             return list
         }
 
-        private fun arabicOperator(raw: String): String {
-            val o = raw.lowercase()
-            return when {
-                o.contains("orange") || raw.contains("اورنج") -> "أورنج"
-                o.contains("vodafone") || raw.contains("فودافون") -> "فودافون"
-                o.contains("etisalat") || raw.contains("اتصالات") -> "اتصالات"
-                o == "we" || o.contains("telecom egypt") -> "WE"
-                raw.isBlank() -> "الخط"
-                else -> raw
+        /** اسم الشبكة من الشريحة نفسها لو الـ carrierName فاضي. */
+        private fun subOperatorName(subId: Int): String {
+            return try {
+                val base = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
+                val tm = if (subId >= 0) base.createForSubscriptionId(subId) else base
+                (tm.networkOperatorName ?: "").ifBlank { tm.simOperatorName ?: "" }
+            } catch (e: Exception) {
+                ""
             }
         }
 
-        /**
-         * أكواد الاستعلام لكل شبكة، بالترتيب. كلها مجانية.
-         * لو الشبكة رجّعت «REQUESTED APPLICATION UNAVAILABLE» أو فشل، بنجرب اللي بعده.
-         */
-        private fun codesFor(raw: String): List<String> {
+        private fun codesFor(kind: String): List<String> {
+            return when (kind) {
+                "orange" -> listOf("#0#", "*0#", "#100#", "*100#", "#16#", "*16#")
+                "vodafone" -> listOf("*225#", "*225*1#", "1")
+                "etisalat" -> listOf("*566*1341#", "*566#", "*808#", "*888#")
+                "we" -> listOf("#0#", "*0#", "*100#")
+                else -> emptyList()
+            }
+        }
+
+        private fun kindOf(raw: String): String {
             val o = raw.lowercase()
             return when {
-                o.contains("vodafone") || raw.contains("فودافون") ->
-                    listOf("*225#", "*225*1#", "#0#", "*0#", "#100#", "*100#", "#888#", "*888#")
-                o.contains("orange") || raw.contains("اورنج") ->
-                    listOf("#0#", "*0#", "#100#", "*100#", "#16#", "*16#")
-                o.contains("etisalat") || raw.contains("اتصالات") ->
-                    listOf("#0#", "*0#", "#100#", "*100#", "#555#")
-                else ->
-                    listOf("#0#", "*0#", "#100#", "*100#")
+                o.contains("orange") || raw.contains("اورنج") -> "orange"
+                o.contains("vodafone") || raw.contains("فودافون") -> "vodafone"
+                o.contains("etisalat") || raw.contains("اتصالات") || o.contains("e&") -> "etisalat"
+                o.contains("telecom egypt") || o.trim() == "we" || raw.contains("وي") -> "we"
+                else -> "unknown"
             }
+        }
+
+        /** اسم العرض + علامة لو الكود مش متأكد. */
+        private fun labelFor(raw: String, kind: String, slot: Int): String {
+            val name = when (kind) {
+                "orange" -> "أورنج"
+                "vodafone" -> "فودافون"
+                "etisalat" -> "e& (اتصالات)"
+                "we" -> "WE"
+                else -> if (raw.isBlank()) "شريحة $slot" else raw
+            }
+            val base = if (slot > 0) "$name — شريحة $slot" else name
+            return if (kind == "etisalat" || kind == "unknown") "$base (الكود مش متأكد)" else base
         }
 
         private fun beginTarget() {
@@ -140,6 +156,11 @@ object UssdRenewal {
             step = 0
             menuSteps = 0
             Store.setTarget(context, target.label)
+            if (target.codes.isEmpty()) {
+                Store.setLastError(context, "no confirmed USSD code for ${target.operator}")
+                nextTarget()
+                return
+            }
             manager = try {
                 val base = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
                 if (target.subId >= 0) base.createForSubscriptionId(target.subId) else base
@@ -178,7 +199,7 @@ object UssdRenewal {
             if (finished) return
             val target = targets.getOrNull(index) ?: return
             val tm = manager ?: return
-            val operatorName = target.operator
+            val operatorName = target.label
             val subId = target.subId
 
             val callback = object : TelephonyManager.UssdResponseCallback() {
