@@ -23,7 +23,8 @@ object Store {
     private const val K_OPEN_BOOT = "open_boot"
     private const val K_RENEW_DATE = "renew_date"
     private const val K_RENEW_OP = "renew_op"
-    private const val K_RENEW_FETCH = "renew_fetch"
+    private const val K_LAST_ATTEMPT = "last_attempt"
+    private const val K_LAST_SUCCESS = "last_success"
 
     private fun prefs(c: Context) =
         c.applicationContext.getSharedPreferences(PREF, Context.MODE_PRIVATE)
@@ -121,9 +122,17 @@ object Store {
             .apply()
     }
 
-    fun lastFetch(c: Context): Long = prefs(c).getLong(K_RENEW_FETCH, 0L)
+    /** آخر مرة جرّبنا نسأل الشبكة عن الميعاد. */
+    fun lastAttempt(c: Context): Long = prefs(c).getLong(K_LAST_ATTEMPT, 0L)
 
-    fun setLastFetch(c: Context, ts: Long) {
-        prefs(c).edit().putLong(K_RENEW_FETCH, ts).apply()
+    fun setLastAttempt(c: Context, ts: Long) {
+        prefs(c).edit().putLong(K_LAST_ATTEMPT, ts).apply()
+    }
+
+    /** آخر مرة عرفنا فيها الميعاد بنجاح. */
+    fun lastSuccess(c: Context): Long = prefs(c).getLong(K_LAST_SUCCESS, 0L)
+
+    fun setLastSuccess(c: Context, ts: Long) {
+        prefs(c).edit().putLong(K_LAST_SUCCESS, ts).apply()
     }
 }

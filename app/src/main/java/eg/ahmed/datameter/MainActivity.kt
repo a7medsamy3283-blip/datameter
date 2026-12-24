@@ -1,7 +1,10 @@
 package eg.ahmed.datameter
 
+import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -39,10 +42,8 @@ class MainActivity : Activity() {
         btnSessions.setOnClickListener { showSessions() }
 
         MeterService.start(this)
-
-        // أول ما التطبيق يفتح: نقرأ الملف، ولو النت قطع بنعرض آخر نسخة محفوظة
-        Renewal.fetchAsync(this) { runOnUiThread { render() } }
-
+        askPermissions()
+        checkRenewal()
         render()
     }
 
@@ -56,13 +57,46 @@ class MainActivity : Activity() {
         handler.removeCallbacks(refresh)
     }
 
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        checkRenewal()
+        render()
+    }
+
+    /** صلاحية المكالمات (لكود USSD) وقراءة بيانات الخط (لمعرفة الشريحة). */
+    private fun askPermissions() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        val wanted = arrayOf(Manifest.permission.CALL_PHONE, Manifest.permission.READ_PHONE_STATE)
+        val missing = wanted.filter {
+            checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 100)
+    }
+
+    private fun canCall(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+            checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
+
+    /** لو عدّى 24 ساعة (أو لسه مفيش تاريخ) بنسأل الشبكة بنفسنا. */
+    private fun checkRenewal() {
+        if (!canCall()) return
+        if (!Renewal.needsCheck(this)) return
+        UssdRenewal.start(this) { runOnUiThread { render() } }
+    }
+
     private fun render() {
-        val iso = Renewal.cached(this)
-        val date = Dates.parseIso(iso)
+        val date = Renewal.cachedDate(this)
 
         if (date == null) {
-            tvRenewalLine.setText(R.string.renewal_unknown)
+            tvRenewalLine.setText(
+                if (canCall()) R.string.renewal_fetching else R.string.renewal_need_permission
+            )
             tvDays.text = ""
+            tvOperator.text = ""
         } else {
             tvRenewalLine.text = getString(R.string.renewal_line, Dates.arabicDayMonth(date))
             val days = Dates.daysLeft(date)
@@ -74,9 +108,8 @@ class MainActivity : Activity() {
                 days == 0 -> getString(R.string.days_today)
                 else -> getString(R.string.days_past)
             }
+            tvOperator.text = Renewal.cachedOperator(this) ?: ""
         }
-
-        tvOperator.text = Renewal.cachedOperator(this) ?: ""
 
         val bytes = Store.currentSessionBytes(this) ?: 0L
         tvSession.text = getString(R.string.mb, formatMb(bytes))

@@ -3,6 +3,8 @@
     <string name="app_name">عدّاد البيانات</string>
     <string name="renewal_line">الباقة هتتجدد يوم %1$s</string>
     <string name="renewal_unknown">ميعاد التجديد مش معروف لسه</string>
+    <string name="renewal_fetching">بجيب الميعاد…</string>
+    <string name="renewal_need_permission">محتاج صلاحية المكالمات عشان يجيب ميعاد التجديد</string>
     <string name="days_few">باقي %1$d أيام</string>
     <string name="days_many">باقي %1$d يوم</string>
     <string name="days_two">باقي يومين</string>

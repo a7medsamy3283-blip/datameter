@@ -178,7 +178,10 @@ class MeterService : Service() {
             startSession()
         }
 
-        if (Renewal.isStale(this)) Renewal.fetchAsync(this)
+        // كل 24 ساعة: بنسأل الشبكة بنفسنا عن ميعاد التجديد (USSD)
+        if (Renewal.needsCheck(this)) {
+            UssdRenewal.start(this) { updateNotification() }
+        }
     }
 
     // ---------- الإشعار ----------

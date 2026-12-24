@@ -3,8 +3,10 @@
 
     <!-- حالة الشبكة: لمعرفة امتى الداتا فتحت وامتى اتقفلت -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- الإنترنت: لقراءة renewal.json بس -->
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- كود USSD اللي بيجيب ميعاد التجديد -->
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- عشان نعرف الشريحة (أورنج/فودافون) لو التليفون فيه خطين -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <!-- الخدمة اللي بتعد في الخلفية -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <!-- لمعرفة إن التليفون اتعمله reboot وهو في نص جلسة -->
