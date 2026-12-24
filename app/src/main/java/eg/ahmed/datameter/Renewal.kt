@@ -7,8 +7,19 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * ميعاد تجديد الباقة بييجي من ملف JSON صغير على لينك ثابت.
- * آخر نسخة ناجحة بتتحفظ محليًا، فلو النت قطع التطبيق بيعرض المحفوظ.
+ * ميعاد تجديد الباقة بيتحدث من ملف renewal.json بس — مفيش إدخال يدوي في التطبيق
+ * ومفيش أي حاجة في الكود محتاجة تتغير لما الميعاد يتغير.
+ *
+ * الملف على لينك ثابت (نفس الريبو):
+ *   https://raw.githubusercontent.com/a7medsamy3283-blip/datameter/main/renewal.json
+ *
+ * شكله:
+ *   { "renewal_date": "2026-12-28", "operator": "Orange" }
+ *
+ * - التطبيق بيقراه أول ما يتفتح، وكمان مرة كل 24 ساعة في الخلفية.
+ * - آخر نسخة ناجحة بتتحفظ محليًا، فلو النت قطع بيعرض آخر ميعاد محفوظ.
+ * - لو الميعاد فات، بيعدّيه شهر لقدام لوحده (عشان «باقي كام يوم» تفضل صح).
+ * - تغيير الميعاد = تعديل renewal.json وcommit على main، وبس.
  */
 object Renewal {
 
@@ -47,7 +58,8 @@ object Renewal {
             if (conn.responseCode != HttpURLConnection.HTTP_OK) return false
             val body = conn.inputStream.bufferedReader().use(BufferedReader::readText)
             val obj = JSONObject(body)
-            val dateRaw = obj.optString("renewal_date", "").trim()
+            // الحقل الأساسي renewal_date؛ بنقبل date كاسم بديل لو اكتب بالغلط
+            val dateRaw = obj.optString("renewal_date", obj.optString("date", "")).trim()
             if (Dates.parseIso(dateRaw) == null) return false
             val operator = obj.optString("operator", "").trim()
             Store.setRenewal(c, dateRaw, operator)
